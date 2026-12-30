@@ -1,0 +1,1 @@
+{"_comment":"Apollo apps.json 脱敏示例：只展示 Desktop 入口的关键字段。实际文件在 Apollo 配置目录，请在原文件基础上修改，不要整文件覆盖丢失其他入口。virtual-display=true 表示该入口使用虚拟屏；terminate-on-pause=true 表示断开/暂停时结束会话并清理虚拟屏，避免幽灵副屏残留。","apps":[{"name":"Desktop","terminate-on-pause":true,"virtual-display":true}]}
