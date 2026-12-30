@@ -87,3 +87,32 @@ dd_refresh_rate_option = auto
 - 仅虚拟屏测试时物理屏黑屏。
 
 最终迁移到 Apollo（内置虚拟屏、按客户端分辨率建屏、断开自动移除）后闭环。教训：**只让一套机制管理显示拓扑**，不要脚本与内置功能互相打架；脚本手动测通不等于真实客户端路径测通，一定要用 iPad 真连一遍验证。
+
+## 7. 断开后物理屏不恢复：误连内置 Virtual Display 入口（2026-12-31 凌晨实测）
+
+**现象**：异地连接断开后，PC 物理屏没有恢复单屏，虚拟屏（2420×1668@120）仍残留、物理屏不在活动桌面。
+
+**根因（日志实测）**：这次连的是 Apollo 内置的 **Virtual Display** 入口，不是 Desktop 入口。内置入口的 `terminate-on-pause=false` 是**运行时硬编码**，在 `apps.json` 里写 `"terminate-on-pause": true` 也覆盖不了。断开时日志只有会话暂停（Session pausing）和显示回滚，**没有 Virtual Display removed**，虚拟屏不释放，物理屏自然回不来。
+
+**修法**：
+
+1. 日常**只用 Desktop 入口**连接（它配了 `"terminate-on-pause": true`，断开即终止会话、移除虚拟屏）。应用列表里看到 Virtual Display 入口不要点。
+2. 作者加了守护兜底：检测到内置 Virtual Display 入口进入暂停状态、15 秒内无重连，就自动重启 Apollo 服务释放虚拟屏，物理屏随之恢复。误连一次也能自愈，不用手动上 PC 处理。
+3. 已经残留时：重启 Apollo 服务即可释放虚拟屏并恢复物理单屏。
+
+**验证**：修复后作者实测异网与同网连接均正常，断开后物理屏正常恢复。
+
+## 8. 异网偶发连接弹窗（2026-12-31 凌晨实测）
+
+异地（Tailscale）连接时偶尔出现以下弹窗，退出后重新连接通常就能正常控制：
+
+| 弹窗 | 含义与处理 |
+| --- | --- |
+| `Connection Failed — RTSP handshake failed with error 54`（提示查 TCP 48010 / UDP 48000 / UDP 48010） | RTSP 握手没走通，多为异网 UDP 通道偶发不通或上一会话未清理干净。退出后等 15–20 秒再连。 |
+| `Connection Error — No video received from host`（提示查 UDP 47998 / 48000） | 没收到视频流，同样先退出等 15–20 秒重连；反复出现再查防火墙 UDP 放行与 Tailscale 是直连还是中继。 |
+| `Connection Terminated — Error code: -1` | 会话被主机端终止。作者这次是守护任务重启 Apollo 释放虚拟屏时踢掉了当前会话，属于预期副作用，重连即可。 |
+| `Slow connection to PC, reduce your bitrate` | 顶部横幅提示带宽吃紧，按提示降低码率。 |
+
+**码率经验**：异网建议 20–30 Mbps。作者实测 60 Mbps 异网有失败也有成功，码率不是唯一因素；降到 20–30 Mbps 后更稳。局域网可继续用 60–70 Mbps。
+
+**通用处理顺序**：先退出、等 15–20 秒、重连 Desktop 入口；仍失败再查 iPad Tailscale 是否在线、PC 节点是否直连、Apollo 服务与防火墙 UDP 47998–48010 放行。

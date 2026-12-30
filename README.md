@@ -87,7 +87,7 @@ App Store 安装 **Moonlight Game Streaming**，设置：
 | Resolution | **Full**，2420 × 1668 |
 | Frame Rate | 120 FPS |
 | Optimize Game Settings | **Yes**（必须开，否则分辨率匹配不生效） |
-| Bitrate | 局域网可拉高（如 60–70 Mbps）；异地按带宽下调（如 15–25 Mbps） |
+| Bitrate | 局域网可拉高（如 60–70 Mbps）；异地建议 20–30 Mbps（60 Mbps 异网实测偶发握手/视频流失败） |
 | Touch Mode | Touchpad（当轻薄本用更顺手） |
 
 > Resolution 有 Safe Area 和 Full 两档。Safe Area 会给系统安全区留边；作者实测黑边的主因不是它，但想要满屏原生请选 **Full**。
@@ -122,6 +122,8 @@ App Store 安装 **Moonlight Game Streaming**，设置：
 3. **断开后幽灵副屏 / 任务栏组件挤在一起**：Desktop 默认暂停不结束，虚拟屏残留。给 Desktop 加 `terminate-on-pause: true`；已残留的，重启 Apollo 服务并清理旧显示记录，必要时重启资源管理器恢复任务栏。
 4. **异地 Could not connect to host**：先确认 iPad Tailscale 已开且 PC 节点在线，再查 PC 端 Tailscale 在线状态和 Apollo 防火墙放行。
 5. **物理屏黑屏**：不要轻易试「仅虚拟屏」方案，它会按设计熄灭物理屏。本方案用 `headless_mode = disabled` + 虚拟屏主屏，物理屏保持可用。
+6. **断开后物理屏不恢复（2026-12-31 凌晨实测）**：误连了内置 **Virtual Display** 入口——它的 `terminate-on-pause=false` 是运行时硬编码，`apps.json` 改不了，断开只暂停、不释放虚拟屏，物理屏回不来。日常**必须用 Desktop 入口**（已配 `terminate-on-pause: true`）。作者另加了守护：内置入口暂停 15 秒无重连，自动重启 Apollo 释放虚拟屏，误连也能自愈。
+7. **异网偶发连接弹窗**：`RTSP handshake failed with error 54`（TCP 48010 / UDP 48000 / UDP 48010）或 `No video received from host`（UDP 47998 / 48000）。退出后等 15–20 秒再连通常恢复；异网码率建议 20–30 Mbps（60 Mbps 作者实测有失败也有成功）。`Connection Terminated`（error -1）可能是守护重启 Apollo 时踢掉了当前会话，重连即可；`Slow connection to PC, reduce your bitrate` 就按提示降码率。
 
 ## 已知风险
 
